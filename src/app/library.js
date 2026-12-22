@@ -560,7 +560,10 @@ async function addFiles(fileList, isCurrent = null) {
   }
 
   const resolved = added ? resolvePending() : 0;
-  const comp = companionFiles.length ? await attachCompanionFiles(companionFiles) : null;
+  // Los que esperaban a su canción solo se anuncian si la encuentran.
+  const late = added && waitingCompanions.length ? await attachCompanionFiles(waitingCompanions.splice(0)) : null;
+  const comp = companionFiles.length ? await attachCompanionFiles(companionFiles) : late && { lyricsMatched: 0, subsMatched: 0 };
+  if (late) { comp.lyricsMatched += late.lyricsMatched; comp.subsMatched += late.subsMatched; }
   let autoSubs = 0;
   for (const { track, items } of linkedSubs) {
     for (const it of items) {
@@ -740,6 +743,7 @@ async function clearLibrary() {
   if (!state.tracks.length || !confirm("¿Vaciar toda la biblioteca?")) return;
   demoImportGeneration++;
   clearGeneration++;
+  waitingCompanions = [];
   endCrossfade();
   media.pause();
   media.removeAttribute("src");
