@@ -560,6 +560,7 @@ async function addFiles(fileList, isCurrent = null) {
   }
 
   const resolved = added ? resolvePending() : 0;
+  if (!valid()) companionFiles.length = 0; // lote cancelado: sus letras tampoco deben reaparecer
   // Los que esperaban a su canción solo se anuncian si la encuentran.
   const late = added && waitingCompanions.length ? await attachCompanionFiles(waitingCompanions.splice(0)) : null;
   const comp = companionFiles.length ? await attachCompanionFiles(companionFiles) : late && { lyricsMatched: 0, subsMatched: 0 };
