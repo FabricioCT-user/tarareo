@@ -25,14 +25,15 @@ const Tags = (() => {
   /* ----- Vorbis comments (FLAC y Ogg) ----- */
 
   // Estructura de imagen de FLAC (también usada en METADATA_BLOCK_PICTURE de Ogg).
-  // Devuelve { type, from, to }: la imagen ocupa b[from..to).
-  function locateFlacPicture(b) {
+  // Devuelve { type, from, to }: la imagen ocupa b[from..to). null si las longitudes no caben en `total` (bytes del bloque).
+  function locateFlacPicture(b, total = b.length) {
     let o = 4; // tipo de imagen
     const mimeLen = be32(b, o); o += 4;
     const mime = ascii(b, o, mimeLen); o += mimeLen;
     const descLen = be32(b, o); o += 4 + descLen;
     o += 16; // ancho, alto, profundidad, colores
     const len = be32(b, o); o += 4;
+    if (mimeLen > 256 || !(len > 0) || o + len > total) return null;
     return { type: mime && mime !== "-->" ? mime : "image/jpeg", from: o, to: o + len };
   }
 
@@ -55,8 +56,8 @@ const Tags = (() => {
       else if (key === "METADATA_BLOCK_PICTURE" && !meta.cover) {
         try {
           const b = Uint8Array.from(atob(val), (c) => c.charCodeAt(0));
-          const { type, from, to } = locateFlacPicture(b);
-          meta.cover = new Blob([b.slice(from, to)], { type });
+          const pic = locateFlacPicture(b);
+          if (pic) meta.cover = new Blob([b.slice(pic.from, pic.to)], { type: pic.type });
         } catch { /* imagen inválida */ }
       }
     }
@@ -65,7 +66,7 @@ const Tags = (() => {
 
   async function readFlac(file, meta) {
     let off = 4;
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 4096; i++) {
       const h = await bytes(file, off, 4);
       if (h.length < 4) break;
       const last = h[0] & 0x80;
@@ -74,8 +75,8 @@ const Tags = (() => {
       if (type === 4) parseVorbisComment(await bytes(file, off + 4, len), meta);
       else if (type === 6 && !meta.cover) {
         // La carátula es un trozo del propio archivo: no se copia a memoria.
-        const { type: mime, from, to } = locateFlacPicture(await bytes(file, off + 4, Math.min(len, 65536)));
-        meta.cover = file.slice(off + 4 + from, off + 4 + to, mime);
+        const pic = locateFlacPicture(await bytes(file, off + 4, Math.min(len, 65536)), len);
+        if (pic) meta.cover = file.slice(off + 4 + pic.from, off + 4 + pic.to, pic.type);
       }
       off += 4 + len;
       if (last) break;

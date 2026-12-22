@@ -308,6 +308,7 @@ function setSpeed(v) {
   }
   store.set("speed", v);
   els["speed-btn"].textContent = fmtSpeed(v);
+  els["speed-btn"].setAttribute("aria-label", `Velocidad de reproducción: ${fmtSpeed(v)}`);
   els["speed-btn"].classList.toggle("active", v !== 1);
   updatePositionState();
 }

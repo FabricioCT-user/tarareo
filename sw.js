@@ -48,20 +48,27 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+const saved = async (req) => {
+  const c = await caches.open(VERSION);
+  return (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? c.match("./") : undefined);
+};
+
 // Red primero, revalidando siempre (así una versión nueva se ve al recargar aunque el servidor permita cachear);
 // si no hay conexión, se sirve la copia guardada.
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request, { cache: "no-cache" })
-      .then((res) => {
+    fetch(e.request, { cache: "no-cache" }).then(
+      async (res) => {
+        if (res.status >= 500) return (await saved(e.request)) || res; // servidor caído: mejor la copia guardada
         if (res.ok) {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(e.request, copy)).catch(() => {}); // p. ej. las respuestas parciales (206) no se pueden cachear
         }
         return res;
-      })
-      .catch(async () => (await caches.open(VERSION).then((c) => c.match(e.request, { ignoreSearch: true }))) || (e.request.mode === "navigate" ? caches.open(VERSION).then((c) => c.match("./")) : undefined))
+      },
+      () => saved(e.request)
+    )
   );
 });

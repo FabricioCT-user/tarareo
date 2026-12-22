@@ -198,3 +198,18 @@ test("el original nunca se modifica", async () => {
   await TagWriter.write(file, "flac", { title: "y", cover: imageBlob(fakeImage(50)) });
   assert.ok(sameBytes(await bytesOf(file), bytes));
 });
+
+/* ---------- archivos dañados ---------- */
+
+test("MP3: una etiqueta que dice ocupar más que el archivo se rechaza en vez de perder el audio", async () => {
+  const roto = new File([cat("ID3", [3, 0, 0], h.syncsafe(50000), textFrame(3, "TIT2", "Original"), fakeAudio(1000))], "roto.mp3");
+  await assert.rejects(TagWriter.write(roto, "mp3", { title: "Editado" }), /dañada/);
+});
+
+test("kind: un AAC con extensión .mp3 no es un MP3", async () => {
+  assert.equal(await TagWriter.kind(new File([cat([0xff, 0xf1, 0x50, 0x80], fakeAudio(20))], "aac.mp3")), null);
+});
+
+test("FLAC: con STREAMINFO cortado se rechaza", async () => {
+  await assert.rejects(TagWriter.write(new File([cat("fLaC", [0x80, 0, 0, 34], fakeAudio(10))], "x.flac"), "flac", { title: "X" }), /incompleto/);
+});

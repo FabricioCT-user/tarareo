@@ -75,9 +75,15 @@ function download(name, content, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Un cambio que no llega a IndexedDB (p. ej. disco lleno) se ve en pantalla pero no sobrevive a una recarga: hay que decirlo.
+const saveFailed = () => toast("No se pudo guardar en el navegador: el cambio se perderá al recargar", 6000);
+
+let menuAnchor = null;
+
 // Menú flotante genérico: items = [{ label, fn, disabled, keepOpen }].
 function showMenu(anchor, items) {
   const m = els.menu;
+  menuAnchor = anchor;
   const host = document.fullscreenElement || document.webkitFullscreenElement || document.body;
   if (m.parentElement !== host) host.append(m);
   m.replaceChildren(
@@ -104,7 +110,10 @@ function closeMenu() {
 function wireMenu() {
   document.addEventListener("click", (e) => { if (!els.menu.contains(e.target)) closeMenu(); }, true);
 
-  document.addEventListener("keydown", (e) => { if (e.code === "Escape") closeMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.code !== "Escape" || els.menu.hidden) return;
+    closeMenu();
+    if (menuAnchor?.isConnected) menuAnchor.focus({ preventScroll: true });
+  });
 
   els["prompt-form"].addEventListener("submit", (e) => {
     e.preventDefault();

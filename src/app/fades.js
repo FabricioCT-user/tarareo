@@ -2,16 +2,18 @@
 
 const FADE_MS = 8000;
 
+// Se mide con performance.now(): cambiar la hora del sistema no adelanta ni alarga el temporizador.
 let sleep = null; // { endAt } (tiempo) o { track: true } (al terminar la canción)
 
 function renderSleep() {
   els["sleep-btn"].classList.toggle("active", !!sleep);
-  els["sleep-btn"].textContent = !sleep ? "⏲" : sleep.track ? "⏲ Fin de pista" : `⏲ ${fmtClock(sleep.endAt - Date.now())}`;
+  els["sleep-btn"].textContent = !sleep ? "⏲" : sleep.track ? "⏲ Fin de pista" : `⏲ ${fmtClock(sleep.endAt - performance.now())}`;
+  els["sleep-btn"].setAttribute("aria-label", !sleep ? "Temporizador de apagado" : `Temporizador de apagado: ${els["sleep-btn"].textContent.slice(2)}`);
 }
 
 function setSleep(minutes) {
-  const wasFading = sleep?.endAt && sleep.endAt - Date.now() < FADE_MS;
-  sleep = minutes === "track" ? { track: true } : minutes ? { endAt: Date.now() + minutes * 60000 } : null;
+  const wasFading = sleep?.endAt && sleep.endAt - performance.now() < FADE_MS;
+  sleep = minutes === "track" ? { track: true } : minutes ? { endAt: performance.now() + minutes * 60000 } : null;
   if (wasFading || !sleep) setVolume(+els.volume.value); // deshace un fundido a medias
   renderSleep();
 }
@@ -28,7 +30,7 @@ function finishSleep() {
 function sleepTick() {
   if (!sleep) return;
   if (sleep.track) return;
-  const left = sleep.endAt - Date.now();
+  const left = sleep.endAt - performance.now();
   if (left <= 0) return finishSleep();
   // Fundido de salida durante los últimos segundos.
   if (left < FADE_MS && !media.paused) setVolume(+els.volume.value * (left / FADE_MS));
@@ -41,6 +43,7 @@ let xfade = null; // { out, inn, secs, starting, timer } mientras dura un fundid
 
 function renderCrossfade() {
   els["xfade-btn"].textContent = state.crossfade ? `⇄ ${state.crossfade}s` : "⇄";
+  els["xfade-btn"].setAttribute("aria-label", `Fundido entre pistas: ${state.crossfade ? `${state.crossfade} segundos` : "desactivado"}`);
   els["xfade-btn"].classList.toggle("active", state.crossfade > 0);
 }
 
@@ -130,7 +133,7 @@ function wireFades() {
   els["sleep-btn"].addEventListener("click", (e) => {
     const mark = (on) => (on ? "✓" : "\u2003");
     showMenu(e.currentTarget, [
-      ...(sleep ? [{ label: sleep.track ? "✕ Cancelar (al terminar la pista)" : `✕ Cancelar (quedan ${fmtClock(sleep.endAt - Date.now())})`, fn: () => setSleep(null) }] : []),
+      ...(sleep ? [{ label: sleep.track ? "✕ Cancelar (al terminar la pista)" : `✕ Cancelar (quedan ${fmtClock(sleep.endAt - performance.now())})`, fn: () => setSleep(null) }] : []),
       ...[15, 30, 45, 60, 90].map((m) => ({ label: `${mark(false)} ${m} minutos`, fn: () => setSleep(m) })),
       { label: `${mark(sleep?.track)} Al terminar la pista`, fn: () => setSleep("track") },
       { label: `${mark(false)} Personalizado…`, fn: async () => {

@@ -100,7 +100,7 @@ function commitEdits(tracks, apply) {
     const e = apply(t);
     t.edits = e && Object.keys(e).length ? e : null;
     applyEdits(t);
-    if (t.id != null) Storage.setEdits(t.id, t.edits).catch(() => {});
+    if (t.id != null) Storage.setEdits(t.id, t.edits).catch(saveFailed);
   }
   const current = state.tracks[state.index];
   if (tracks.includes(current)) showMeta(current);
@@ -142,7 +142,8 @@ async function downloadEditedCopy(t) {
 
   // Comprobación: se vuelve a leer la copia con nuestro lector y debe mostrar lo mismo que la app.
   const check = await Tags.read(new File([blob], t.fileName));
-  const wrong = FIELDS.some((f) => f in edits && check[f] !== t[f])
+  // Sin artista, el lector enseña el artista del álbum si lo hay: se conserva y no es un error.
+  const wrong = FIELDS.some((f) => f in edits && check[f] !== t[f] && !(f === "artist" && !edits.artist))
     || (edits.cover instanceof Blob && check.cover?.size !== edits.cover.size)
     || (edits.cover === false && check.cover);
   if (wrong) throw new Error("La copia no coincide con las ediciones");
@@ -177,7 +178,12 @@ function wireEditor() {
 
   els["edit-cancel"].addEventListener("click", () => els["edit-dialog"].close());
 
-  els["edit-download"].addEventListener("click", async () => downloadCopies(saveEditor()));
+  els["edit-download"].addEventListener("click", async (e) => {
+    if (!editing) return;
+    const button = e.currentTarget;
+    button.disabled = true; // un doble clic no debe descargar dos veces
+    try { await downloadCopies(saveEditor()); } finally { button.disabled = false; }
+  });
 
   els["edit-dialog"].addEventListener("click", (e) => { if (e.target === els["edit-dialog"]) els["edit-dialog"].close(); }); // clic fuera
 

@@ -12,7 +12,7 @@ function parsedLyrics(t) {
 
 async function setUserLyrics(t, text) {
   t.userLyrics = text;
-  if (t.id != null) await Storage.setLyrics(t.id, text || null).catch(() => {});
+  if (t.id != null) await Storage.setLyrics(t.id, text || null).catch(saveFailed);
   if (t === state.tracks[state.index]) renderLyrics();
 }
 
@@ -127,7 +127,7 @@ function syncLyrics() {
     nodes[i].classList.toggle("past", i < idx);
   }
   const el = nodes[idx];
-  if (el) els["lyrics-body"].scrollTo({ top: el.offsetTop - els["lyrics-body"].clientHeight / 2 + el.offsetHeight / 2, behavior: "smooth" });
+  if (el) els["lyrics-body"].scrollTo({ top: el.offsetTop - els["lyrics-body"].clientHeight / 2 + el.offsetHeight / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 function toggleLyrics(force) {

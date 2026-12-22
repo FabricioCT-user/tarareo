@@ -71,3 +71,10 @@ test("M3U: ida y vuelta", () => {
   const [back] = IO.parseM3U(IO.toM3U(refs), "lista");
   assert.deepEqual(plain(back.refs), refs);
 });
+
+test("M3U: consulta de URL fuera, «#» de un nombre local dentro, sin entradas vacías ni líneas inyectadas", () => {
+  const io = require("./helpers").load("playlist-io.js")("PlaylistIO");
+  const files = io.parseM3U("http://x.es/m/cancion.mp3?token=1#a\nMúsica/Tema #1.mp3\ncarpeta/\n", "L")[0].refs.map((r) => r.file);
+  assert.deepEqual([...files], ["cancion.mp3", "Tema #1.mp3"]);
+  assert.equal(io.toM3U([{ file: "a.mp3", artist: "A\n#EXTINF:-1,B", title: "T" }]).split("\n").length, 4);
+});

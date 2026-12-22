@@ -105,3 +105,9 @@ test("formatos desconocidos devuelven etiquetas vacías", async () => {
   const m = await Tags.read(new File([cat("RIFF....WAVEfmt ")], "x.wav"));
   assert.deepEqual(plain({ ...m, cover: null }), { title: "", artist: "", album: "", cover: null, lyrics: "" });
 });
+
+test("FLAC: una carátula con longitud falsa se ignora en vez de tragarse el audio", async () => {
+  const pic = h.cat(h.be32(3), h.be32(9), "image/png", h.be32(0), new Uint8Array(16), h.be32(0xffffffff), h.fakeImage(40));
+  const file = new File([h.cat("fLaC", [0x86, 0, 0, pic.length], pic, h.fakeAudio(5000))], "x.flac");
+  assert.equal((await h.load("lyrics.js", "id3.js", "mp4.js", "tags.js")("Tags").read(file)).cover, null);
+});

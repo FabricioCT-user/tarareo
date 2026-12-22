@@ -109,6 +109,7 @@ const Storage = (() => {
         if (subs.length) rec.subs = subs;
       }
       if (extra.thumb instanceof Blob && extra.thumb.size > 0) rec.thumb = extra.thumb;
+      for (const key of ["kind", "lyrics", "edits", "meta", "metaVersion"]) if (extra[key] != null) rec[key] = extra[key]; // la migración los conserva
       tracks.add(rec).onsuccess = (e) => (out.result = e.target.result);
       return;
     }

@@ -5,6 +5,7 @@ const MAX_WEB_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
 let videoPersistRequested = false;
 let libraryReady = false;
 let demoImportGeneration = 0;
+let clearGeneration = 0;
 
 function ensureVideoPersist() {
   if (videoPersistRequested || window.reproductor) return;
@@ -482,6 +483,8 @@ function dequeueThumb(t) {
 
 async function addFiles(fileList, isCurrent = null) {
   const all = [...fileList];
+  const cleared = clearGeneration;
+  const valid = () => cleared === clearGeneration && (!isCurrent || isCurrent()); // «Vaciar» también detiene lo que se esté importando
   // Con carpetas, ordena por ruta para que los álbumes queden en orden (01, 02, … 10).
   if (all.some((f) => pathOf(f).includes("/"))) all.sort(byPath);
   const companionFiles = all.filter(isCompanion);
@@ -500,7 +503,7 @@ async function addFiles(fileList, isCurrent = null) {
   const linkedSubs = [];
   const keys = new Set(state.tracks.map((t) => t.key));
   for (const [i, file] of files.entries()) {
-    if (isCurrent && !isCurrent()) break;
+    if (!valid()) break;
     const key = fileKey(file);
     if (keys.has(key)) { dupes++; continue; }
     keys.add(key);
@@ -510,10 +513,10 @@ async function addFiles(fileList, isCurrent = null) {
     let link = null;
     try {
       link = await linkVideo(file);
-      if (isCurrent && !isCurrent()) { if (link) window.reproductor?.olvidar?.(link.linkId).catch(() => {}); break; }
+      if (!valid()) { if (link) window.reproductor?.olvidar?.(link.linkId).catch(() => {}); break; }
       const src = link || file;
       const track = await makeTrack(null, src);
-      if (isCurrent && !isCurrent()) { URL.revokeObjectURL(track.url); revokeCovers(track); if (link) window.reproductor?.olvidar?.(link.linkId).catch(() => {}); break; }
+      if (!valid()) { URL.revokeObjectURL(track.url); revokeCovers(track); if (link) window.reproductor?.olvidar?.(link.linkId).catch(() => {}); break; }
       const isWebVideo = !window.reproductor && !link && (track.meta.kind === "video" || (isVideo(src) && track.meta.kind !== "audio"));
       if (isWebVideo && src.size > MAX_WEB_VIDEO_BYTES) {
         track.source = "session";
@@ -527,7 +530,7 @@ async function addFiles(fileList, isCurrent = null) {
             : {};
         try {
           id = await Storage.add(src, { meta: track.meta, metaVersion: META_VERSION, ...extra });
-          if (isCurrent && !isCurrent()) {
+          if (!valid()) {
             if (id != null) await Storage.remove(id).catch(() => {});
             URL.revokeObjectURL(track.url); revokeCovers(track);
             if (link) window.reproductor?.olvidar?.(link.linkId).catch(() => {});
@@ -694,13 +697,13 @@ async function filesFromDrop(dt) {
     const next = () => reader.readEntries((batch) => (batch.length ? (acc.push(...batch), next()) : resolve(acc)), reject);
     next();
   });
-  async function walk(entry) {
+  async function walk(entry, depth = 0) {
     if (entry.isFile) {
       const f = await new Promise((resolve, reject) => entry.file(resolve, reject));
       f.relPath = entry.fullPath.replace(/^\//, "");
       out.push(f);
-    } else if (entry.isDirectory) {
-      for (const child of await readAll(entry.createReader())) await walk(child);
+    } else if (entry.isDirectory && depth < 64) { // un enlace en bucle no tiene fondo
+      for (const child of await readAll(entry.createReader())) await walk(child, depth + 1);
     }
   }
   for (const e of entries) await walk(e);
@@ -736,6 +739,7 @@ function removeTrack(i) {
 async function clearLibrary() {
   if (!state.tracks.length || !confirm("¿Vaciar toda la biblioteca?")) return;
   demoImportGeneration++;
+  clearGeneration++;
   endCrossfade();
   media.pause();
   media.removeAttribute("src");
@@ -745,7 +749,7 @@ async function clearLibrary() {
   state.playlists.forEach((p) => (p.ids = []));
   savePlaylists();
   state.index = -1;
-  await Storage.clear().catch(() => {});
+  await Storage.clear().catch(saveFailed);
   if (els["demo-status"]) { els["demo-status"].hidden = true; els["demo-status"].textContent = ""; }
   showTrack(null);
   render();
@@ -784,13 +788,18 @@ function render() {
 
   const current = state.tracks[state.index];
   const shown = rows.map((r) => r.t);
+  // Con el teclado, repintar no debe devolver el foco al principio de la página.
+  const focused = els.playlist.contains(document.activeElement) && document.activeElement.matches(":focus-visible") ? document.activeElement : null;
+  const focusRow = focused?.closest("li");
+  const focusAt = focusRow ? { t: focusRow._track, row: [...els.playlist.children].indexOf(focusRow), fromEnd: focused === focusRow ? 0 : [...focusRow.children].indexOf(focused) - focusRow.children.length } : null;
   const indexOf = new Map(state.tracks.map((t, n) => [t, n])); // evita un indexOf por fila en bibliotecas grandes
   els.playlist.replaceChildren(
     ...rows.map(({ t, pos }) => {
       const i = indexOf.get(t);
       const li = document.createElement("li");
-      li.classList.toggle("unavailable", t.unavailable);
+      li.classList.toggle("unavailable", !!t.unavailable);
       li.classList.toggle("compat-warn", !!t.compatWarning);
+      li._track = t;
       li.tabIndex = 0; // se puede recorrer con Tab y activar con Intro
       li.classList.toggle("active", t === current);
       li.classList.toggle("selected", state.selected.has(t));
@@ -799,6 +808,7 @@ function render() {
       check.className = "t-check";
       check.checked = state.selected.has(t);
       check.tabIndex = -1;
+      check.setAttribute("aria-label", `Seleccionar ${t.title}`);
 
       const thumb = document.createElement("div");
       thumb.className = "thumb";
@@ -821,6 +831,7 @@ function render() {
       if (t.coverUrl) thumb.style.backgroundImage = `url(${t.coverUrl})`;
       else if (t.meta?.kind !== "video") {
         thumb.textContent = "♪";
+        thumb.setAttribute("aria-hidden", "true");
       }
 
       const text = document.createElement("div");
@@ -855,6 +866,7 @@ function render() {
         b.className = cls;
         b.title = title;
         b.textContent = label;
+        if (label.length === 1) b.setAttribute("aria-label", title);
         b.addEventListener("click", (e) => { e.stopPropagation(); fn(b); });
         return b;
       };
@@ -907,6 +919,13 @@ function render() {
     }),
     ...pendingNote(pl)
   );
+  if (focusAt) {
+    const items = [...els.playlist.children].filter((li) => li._track);
+    const same = items.find((li) => li._track === focusAt.t);
+    const li = same || items[Math.min(focusAt.row, items.length - 1)]; // si la fila ya no está, la que ocupa su sitio
+    const control = same && focusAt.fromEnd ? [...li.children].at(focusAt.fromEnd) : null;
+    (control && !control.disabled ? control : li).focus({ preventScroll: !!same });
+  }
 }
 
 let dragFrom = -1;
@@ -998,7 +1017,9 @@ function wireLibrary() {
       const files = await Promise.all(names.map(async (name) => {
         const response = await fetch(new URL(name, base));
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return new File([await response.arrayBuffer()], name, { type: response.headers.get("content-type") || "", lastModified: 0 });
+        const data = await response.arrayBuffer();
+        if (!data.byteLength) throw new Error("vacío");
+        return new File([data], name, { type: response.headers.get("content-type") || "", lastModified: 0 });
       }));
       if (!current()) return;
       // Si se añadieron pistas durante la descarga, no importar nada del demo.

@@ -93,7 +93,7 @@ La lista completa está en [docs/USO.md](docs/USO.md#atajos).
 - La biblioteca va en IndexedDB, con metadatos y archivos en almacenes separados, y la migración de esquema es atómica (v1 → v2).
 - En escritorio, la interfaz nunca recibe rutas: pide los bytes con un id de un solo uso. Los videos enlazados se sirven con cabeceras `Range`, leyendo por trozos.
 - CSP estricta, sin `unsafe-inline` ni `unsafe-eval`. La ventana de Electron usa aislamiento de contexto y sandbox, y nunca se arranca con `--no-sandbox`.
-- 231 pruebas unitarias con `node:test`, sin Electron; pruebas de humo en el navegador y dentro de Electron; CI en GitHub Actions.
+- 236 pruebas unitarias con `node:test`, sin Electron; pruebas de humo en el navegador y dentro de Electron; CI en GitHub Actions.
 
 ## Privacidad
 
