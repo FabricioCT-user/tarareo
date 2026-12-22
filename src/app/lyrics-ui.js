@@ -36,6 +36,13 @@ function matchCompanionTrack(f, { allowPrefix = false } = {}) {
   return byTitle.length ? rank(byTitle, (x) => x.title.toLowerCase()) : null;
 }
 
+// Letras y subtítulos que llegaron antes que su canción: se guardan durante la sesión por si aparece.
+let waitingCompanions = [];
+
+function keepWaiting(f) {
+  waitingCompanions = [...waitingCompanions.filter((x) => pathOf(x) !== pathOf(f)), f].slice(-500);
+}
+
 async function attachCompanionFiles(companionFiles) {
   let lyricsMatched = 0;
   let lyricsMissed = 0;
@@ -44,11 +51,12 @@ async function attachCompanionFiles(companionFiles) {
   for (const f of companionFiles) {
     if (isLrc(f)) {
       const t = matchCompanionTrack(f, { allowPrefix: false });
-      if (!t) { lyricsMissed++; continue; }
+      if (!t) { lyricsMissed++; keepWaiting(f); continue; }
       await setUserLyrics(t, await f.text());
       lyricsMatched++;
     } else if (isSubtitle(f)) {
       const t = matchCompanionTrack(f, { allowPrefix: true });
+      if (!t) keepWaiting(f);
       if (!t || f.size > MAX_SUB_BYTES) { subsMissed++; continue; }
       try {
         const text = Subtitles.decode(await f.arrayBuffer());

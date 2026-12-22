@@ -127,3 +127,9 @@ test("toVtt: «-->» y líneas vacías en el texto no rompen la cue; ida y vuelt
   assert.equal(back.length, 1);
   assert.equal(back[0].text, "a --> b\nc");
 });
+
+test("parse: descarta tiempos imposibles sin perder los buenos", () => {
+  const S = require("./helpers").load("subtitles.js")("Subtitles");
+  const r = S.parse("1\n00:99:99,000 --> 01:99:99,000\nmalo\n\n2\n00:00:01,000 --> 00:00:02,000\nbueno\n\n75:10.000 --> 75:12.000\nlargo\n");
+  assert.deepEqual([...r.cues].map((c) => c.text), ["bueno", "largo"]);
+});

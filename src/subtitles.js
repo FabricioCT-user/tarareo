@@ -72,7 +72,8 @@ const Subtitles = (() => {
         const start = seconds(m[1], m[2], m[3], m[4]);
         const end = seconds(m[5], m[6], m[7], m[8]);
         const t = cleanText(body);
-        if (t && end > start) cues.push({ start, end, text: t });
+        const real = [m[3], m[7], m[1] && m[2], m[5] && m[6]].every((n) => !(Number(n) > 59)); // 00:99:99 no es una hora
+        if (t && real && end > start) cues.push({ start, end, text: t });
       }
     } catch {
       // devolvemos lo reunido hasta aquí
