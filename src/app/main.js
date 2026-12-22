@@ -15,9 +15,9 @@ function wireShortcuts() {
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("dialog")) return;
     if (e.target.closest?.("select")) return; // deja que el selector maneje flechas, espacio y letras
-    const typing = (e.target.tagName === "INPUT" && e.target.type !== "range") || e.target.tagName === "TEXTAREA" || e.target.isContentEditable;
+    const typing = (e.target.tagName === "INPUT" && !["range", "file", "checkbox"].includes(e.target.type)) || e.target.tagName === "TEXTAREA" || e.target.isContentEditable;
     if (typing) return;
-    if (e.code === "Space" && e.target.closest?.("button, select, a, summary")) return; // activa el control enfocado
+    if (e.code === "Space" && e.target.closest?.("button, select, a, summary, input[type=file], input[type=checkbox]")) return; // activa el control enfocado
     switch (e.code) {
       case "Space": e.preventDefault(); togglePlay(); break;
       case "ArrowRight":
@@ -30,8 +30,12 @@ function wireShortcuts() {
         e.preventDefault();
         seekBy(e.shiftKey ? -30 : -5);
         break;
-      case "ArrowUp": e.preventDefault(); els.volume.value = Math.min(1, +els.volume.value + 0.05); els.volume.dispatchEvent(new Event("input")); break;
-      case "ArrowDown": e.preventDefault(); els.volume.value = Math.max(0, +els.volume.value - 0.05); els.volume.dispatchEvent(new Event("input")); break;
+      case "ArrowUp":
+        if (e.target.closest?.(".eq-panel")) break; // mueve la banda enfocada
+        e.preventDefault(); els.volume.value = Math.min(1, +els.volume.value + 0.05); els.volume.dispatchEvent(new Event("input")); break;
+      case "ArrowDown":
+        if (e.target.closest?.(".eq-panel")) break;
+        e.preventDefault(); els.volume.value = Math.max(0, +els.volume.value - 0.05); els.volume.dispatchEvent(new Event("input")); break;
       case "Comma":
       case "Period":
         if (e.shiftKey || e.target.closest?.("input, select, textarea") || e.target.isContentEditable) break;
@@ -133,6 +137,15 @@ const appReady = (async function init() {
   libraryReady = true;
   render();
 })();
+
+// Otra pestaña cambió las listas: se releen para no pisarlas con las de esta al guardar.
+addEventListener("storage", (e) => {
+  if (e.key !== "playlists" || !libraryReady) return;
+  state.playlists = cleanPlaylists(store.json("playlists", []));
+  if (state.view !== "all" && !currentPlaylist()) return setView("all");
+  renderViews();
+  render();
+});
 
 // Archivos abiertos desde el sistema: app web instalada, lanzador local o app de escritorio.
 wireSystemOpen(appReady);

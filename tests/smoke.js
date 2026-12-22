@@ -226,11 +226,16 @@ const titles = (ev, expr = "state.tracks") => ev(`${expr}.map(t => t.title).join
       ev("delete window.reproductor; libraryReady = true; render()");
       const originalAddFiles = win.addFiles;
       let imported = 0;
-      win.fetch = async () => ({ ok: true, headers: { get: () => "application/octet-stream" }, arrayBuffer: async () => new ArrayBuffer(0) });
+      win.fetch = async () => ({ ok: true, headers: { get: () => "application/octet-stream" }, arrayBuffer: async () => new ArrayBuffer(1) });
       win.addFiles = async (files, isCurrent) => { imported = files.length; check("demo app: la importación mantiene vigente su generación", isCurrent()); };
       button.click();
       await until(() => !button.disabled);
       check("demo app: la demo se ejerce con fetch simulado sin ampliar app://", !!button && imported === 6);
+      imported = 0;
+      win.fetch = async () => ({ ok: true, headers: { get: () => "" }, arrayBuffer: async () => new ArrayBuffer(0) });
+      button.click();
+      await until(() => !button.disabled);
+      check("demo app: una descarga vacía avisa y no importa nada", imported === 0 && win.document.getElementById("demo-status").textContent.includes("No se pudieron descargar"));
       win.addFiles = originalAddFiles;
       return;
     }
@@ -293,7 +298,7 @@ const titles = (ev, expr = "state.tracks") => ev(`${expr}.map(t => t.title).join
     win.fetch = () => pending;
     button.click();
     await win.addFiles([wav(win, "durante.wav", { mtime: 441 })]);
-    release({ ok: true, headers: { get: () => "audio/mpeg" }, arrayBuffer: async () => new ArrayBuffer(0) });
+    release({ ok: true, headers: { get: () => "audio/mpeg" }, arrayBuffer: async () => new ArrayBuffer(1) });
     await until(() => !button.disabled);
     check("demo: una pista ajena durante la descarga cancela la importación", ev("state.tracks.length === 1 && state.tracks[0].fileName === 'durante.wav'")
       && !button.disabled && win.document.getElementById("demo-status").textContent.includes("no se añadieron los ejemplos"));

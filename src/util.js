@@ -7,11 +7,11 @@ function cleanPlaylists(list) {
   if (!Array.isArray(list)) return [];
   return list
     .filter((p) => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.ids))
-    .map((p) => ({ ...p, pending: Array.isArray(p.pending) ? p.pending.filter((r) => r && typeof r.file === "string") : [] }));
+    .map((p) => ({ ...p, ids: p.ids.filter((id) => Number.isInteger(id)), pending: Array.isArray(p.pending) ? p.pending.filter((r) => r && typeof r.file === "string") : [] }));
 }
 
 const formatTime = (s) => {
-  if (!isFinite(s)) return "0:00";
+  if (!isFinite(s) || s <= 0) return "0:00";
   return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 };
 

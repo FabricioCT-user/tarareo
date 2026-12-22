@@ -91,7 +91,7 @@ function syncSubtitles() {
 }
 
 async function saveSubs(t) {
-  if (t?.id != null) await Storage.setSubs(t.id, t.subs).catch(() => {});
+  if (t?.id != null) await Storage.setSubs(t.id, t.subs).catch(saveFailed);
 }
 
 // Añade una pista de subtítulos a `t` (evitando duplicados exactos) y la persiste.

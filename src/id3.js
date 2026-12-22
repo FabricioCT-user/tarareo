@@ -50,7 +50,7 @@ const ID3 = (() => {
    */
   async function parse(file) {
     const head = await bytes(file, 0, 10);
-    if (ascii(head, 0, 3) !== "ID3") return null;
+    if (head.length < 10 || ascii(head, 0, 3) !== "ID3") return null;
 
     const version = head[3];
     const flags = head[5];

@@ -29,7 +29,7 @@ const TagWriter = (() => {
   async function kind(file) {
     const h = await bytes(file, 0, 4);
     if (ascii(h, 0, 4) === "fLaC") return "flac";
-    if (/\.mp3$/i.test(file.name) && (ascii(h, 0, 3) === "ID3" || (h[0] === 0xff && (h[1] & 0xe0) === 0xe0))) return "mp3";
+    if (/\.mp3$/i.test(file.name) && (ascii(h, 0, 3) === "ID3" || (h[0] === 0xff && (h[1] & 0xe0) === 0xe0 && (h[1] & 0x06) !== 0))) return "mp3";
     return null;
   }
 
@@ -38,6 +38,8 @@ const TagWriter = (() => {
   async function writeMp3(file, edits) {
     const tag = await ID3.parse(file); // lector compartido: ya resuelve unsincronización y cabecera extendida
     const audioStart = tag ? tag.audioStart : 0;
+    // Una etiqueta que dice ocupar más que el archivo dejaría la copia sin audio.
+    if (audioStart > file.size) throw new Error("Etiqueta ID3 dañada");
     // Se conserva la versión de la etiqueta (2.3 o 2.4); con 2.2 o sin etiqueta se escribe 2.4.
     const reuse = tag && (tag.version === 3 || tag.version === 4);
     const ver = reuse ? tag.version : 4;
@@ -119,6 +121,7 @@ const TagWriter = (() => {
       off += 4 + len;
       if (last) break;
     }
+    if (off > file.size) throw new Error("FLAC incompleto");
     if (!blocks.length || blocks[0].type !== 0) throw new Error("Falta STREAMINFO");
 
     // Comentarios Vorbis: se sustituyen solo las claves editadas y se conserva el resto.

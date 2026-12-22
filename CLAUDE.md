@@ -9,7 +9,7 @@ npm start          # app de escritorio (Electron), igual que npm run app
 npm run app        # app de escritorio (Electron 45.4.1 exacto, devDependency)
 npm run dist       # empaqueta en dist/: .pacman, .AppImage y .deb (electron-builder; la configuración está en la clave build de package.json)
 npm run web        # servidor estático (python3 -m http.server) en http://127.0.0.1:8000
-npm test           # 231 pruebas unitarias (node:test, tests/unit/*.test.js); NO debe requerir Electron
+npm test           # 236 pruebas unitarias (node:test, tests/unit/*.test.js); NO debe requerir Electron
 npm run smoke:app  # pruebas de humo dentro de Electron, sin ventana y con --user-data-dir temporal; sale 0/1 (necesita ffmpeg)
 ```
 

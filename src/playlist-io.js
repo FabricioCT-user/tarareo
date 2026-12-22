@@ -24,17 +24,19 @@ const PlaylistIO = (() => {
           .filter((r) => r && (typeof r.file === "string" || typeof r.title === "string"))
           .map((r) => ({
             file: typeof r.file === "string" ? r.file : "",
-            size: Number.isFinite(r.size) ? r.size : null,
+            size: Number.isFinite(r.size) && r.size >= 0 ? r.size : null,
             title: typeof r.title === "string" ? r.title : "",
             artist: typeof r.artist === "string" ? r.artist : "",
           })),
       }));
   }
 
+  const oneLine = (s) => String(s ?? "").replace(/[\r\n]+/g, " ");
+
   function toM3U(refs) {
     const lines = ["#EXTM3U"];
     for (const r of refs) {
-      lines.push(`#EXTINF:-1,${[r.artist, r.title].filter(Boolean).join(" - ")}`, r.file);
+      lines.push(`#EXTINF:-1,${oneLine([r.artist, r.title].filter(Boolean).join(" - "))}`, oneLine(r.file));
     }
     return lines.join("\n") + "\n";
   }
@@ -53,8 +55,10 @@ const PlaylistIO = (() => {
         continue;
       }
       if (line.startsWith("#")) continue;
-      let file = line.split(/[\\/]/).pop();
+      // En una URL sobran la consulta y el ancla; en un archivo local «#» y «?» pueden ser parte del nombre.
+      let file = (/^[a-z][a-z\d+.-]+:\/\//i.test(line) ? line.replace(/[?#].*$/, "") : line).split(/[\\/]/).pop();
       try { file = decodeURIComponent(file); } catch { /* se deja tal cual */ }
+      if (!file) { info = null; continue; }
       refs.push({ file, size: null, title: info?.title || "", artist: info?.artist || "" });
       info = null;
     }

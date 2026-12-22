@@ -172,7 +172,14 @@ test("service worker solo limpia cachés propias y recupera desde VERSION", asyn
   assert.deepEqual(opened, ["v10"]);
   handlers.fetch({ request: { method: "GET", url: "https://example.test/otra-ruta", mode: "navigate" }, respondWith: (promise) => { response = promise; } });
   assert.deepEqual(await response, { cached: "v10:raíz" });
-  assert.deepEqual(opened, ["v10", "v10", "v10"]);
+  assert.deepEqual(opened, ["v10", "v10"]);
+
+  // Servidor caído (5xx): la copia guardada si la hay; si no, la respuesta tal cual.
+  context.fetch = async () => ({ ok: false, status: 503 });
+  handlers.fetch({ request: { method: "GET", url: "https://example.test/ejemplos/Brisa.mp3", mode: "cors" }, respondWith: (promise) => { response = promise; } });
+  assert.deepEqual(await response, { cached: "v10" });
+  handlers.fetch({ request: { method: "GET", url: "https://example.test/nada.js", mode: "cors" }, respondWith: (promise) => { response = promise; } });
+  assert.equal((await response).status, 503);
 
   const sinFiltro = sw.replace("/^v\\d+$/.test(k) && ", "");
   assert.notEqual(sinFiltro, sw, "debe existir el filtro de cachés propias");

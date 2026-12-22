@@ -60,7 +60,7 @@
         <div id="lyrics" class="lyrics" hidden>
           <div id="lyrics-body" class="lyrics-body"></div>
           <div class="lyrics-actions">
-            <label class="link-btn">Cargar .lrc<input type="file" id="lrc-input" accept=".lrc,.txt" hidden></label>
+            <label class="link-btn">Cargar .lrc<input type="file" id="lrc-input" accept=".lrc,.txt" class="sr-only"></label>
             <button id="lyrics-clear" class="link-btn" hidden>Quitar la cargada</button>
           </div>
         </div>
@@ -110,7 +110,7 @@
         <button id="xfade-btn" class="btn ghost eq-toggle" title="Fundido entre pistas">⇄</button>
         <button id="lyrics-toggle" class="btn ghost eq-toggle" title="Letra (L)" aria-pressed="false">Letra</button>
         <button id="pip-btn" class="btn ghost eq-toggle oculto" aria-label="Imagen en imagen" title="Imagen en imagen (I)" aria-pressed="false">PiP</button>
-        <button id="theme-btn" class="btn ghost eq-toggle" title="Tema">◐</button>
+        <button id="theme-btn" class="btn ghost eq-toggle" aria-label="Tema" title="Tema">◐</button>
         <button id="eq-toggle" class="btn ghost eq-toggle" title="Ecualizador" aria-pressed="false">EQ</button>
       </div>
 
@@ -134,7 +134,7 @@
           <option value="video">Videos</option>
         </select>
         <button id="pl-new" class="btn ghost" title="Crear una lista de reproducción">+ Lista</button>
-        <button id="pl-more" class="btn ghost" title="Exportar o importar listas">⋯</button>
+        <button id="pl-more" class="btn ghost" aria-label="Exportar o importar listas" title="Exportar o importar listas">⋯</button>
         <input type="file" id="pl-import" accept=".json,.m3u,.m3u8" multiple hidden>
         <button id="pl-rename" class="btn ghost" title="Renombrar lista" hidden>Renombrar</button>
         <button id="pl-delete" class="btn ghost" title="Eliminar lista" hidden>Eliminar</button>
@@ -143,11 +143,11 @@
         <input type="search" id="filter" placeholder="Buscar en la biblioteca…" aria-label="Buscar">
         <label class="btn">
           + Añadir
-          <input type="file" id="file-input" accept="audio/*,video/*,.mp4,.m4v,.webm,.mov,.mkv,.flac,.m4a,.ogg,.opus,.lrc,.srt,.vtt" multiple hidden>
+          <input type="file" id="file-input" accept="audio/*,video/*,.mp4,.m4v,.webm,.mov,.mkv,.flac,.m4a,.ogg,.opus,.lrc,.srt,.vtt" multiple class="sr-only">
         </label>
         <label class="btn" title="Importar todas las pistas de una carpeta (incluye subcarpetas)">
           + Carpeta
-          <input type="file" id="folder-input" webkitdirectory multiple hidden>
+          <input type="file" id="folder-input" webkitdirectory multiple class="sr-only">
         </label>
         <button id="select-btn" class="btn ghost" title="Seleccionar varias pistas para editarlas a la vez (también Ctrl/Cmd + clic)" aria-pressed="false">Seleccionar</button>
         <button id="clear" class="btn ghost" title="Vaciar biblioteca">Vaciar</button>
@@ -173,7 +173,7 @@
       <div class="edit-row">
         <div id="edit-cover" class="edit-cover"><span>♪</span></div>
         <div class="edit-cover-actions">
-          <label class="link-btn">Elegir imagen…<input type="file" id="edit-cover-input" accept="image/*" hidden></label>
+          <label class="link-btn">Elegir imagen…<input type="file" id="edit-cover-input" accept="image/*" class="sr-only"></label>
           <button type="button" id="edit-cover-clear" class="link-btn">Quitar carátula</button>
         </div>
       </div>
